@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ぷにぷに 周回シミュレーター</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      color: #e5e7eb;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+      color: #38bdf8;
+      text-shadow: 0 0 12px #38bdf8;
+    }
+    h2 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: #a5f3fc;
+    }
+    .box {
+      background: rgba(15,23,42,0.75);
+      border: 1px solid rgba(56,189,248,0.25);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 0 25px rgba(56,189,248,0.15);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #c7d2fe;
+    }
+    input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      background: #020617;
+      color: #e5e7eb;
+      box-shadow: inset 0 0 8px rgba(56,189,248,0.4);
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(90deg,#38bdf8,#22d3ee);
+      color: #020617;
+      font-weight: bold;
+      box-shadow: 0 0 18px rgba(56,189,248,0.7);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid rgba(56,189,248,0.3);
+      padding: 6px;
+      text-align: center;
+    }
+    th {
+      background: rgba(56,189,248,0.15);
+      color: #67e8f9;
+    }
+    canvas {
+      margin-top: 18px;
+      max-width: 100%;
+    }
+    .error { color:#fb7185; margin-top:8px; font-size:0.85rem; }
+  </style>
+</head>
+<body>
+
+<h1>ぷにぷに 周回シミュレーター</h1>
+
+<div class="box">
+  <h2>通常計算</h2>
+  <label>1回のワイポ</label><input id="a">
+  <label>1回の時間（秒）</label><input id="b">
+  <label>1日のプレイ時間（分）</label><input id="m">
+  <label>日数（1〜16）</label><input id="d">
+  <button onclick="calc()">計算</button>
+  <div id="error" class="error"></div>
+  <table id="result" style="display:none;">
+    <tr><th>項目</th><th>値</th></tr>
+    <tr><td>1日ワイポ</td><td id="perDay"></td></tr>
+    <tr><td>イベント総ワイポ</td><td id="perEvent"></td></tr>
+    <tr><td>1日ひとだま</td><td id="soulDay"></td></tr>
+    <tr><td>イベントひとだま</td><td id="soulEvent"></td></tr>
+  </table>
+</div>
+
+<div class="box">
+  <h2>目標から逆算</h2>
+  <label>目標ワイポ</label><input id="target">
+  <label>1回のワイポ</label><input id="revA">
+  <label>1回の時間（秒）</label><input id="revB">
+  <button onclick="reverseCalc()">逆算</button>
+  <div id="revError" class="error"></div>
+  <table id="revTable" style="display:none;">
+    <tr><th>日数</th><th>1日の必要時間（分）</th></tr>
+  </table>
+  <canvas id="revChart"></canvas>
+</div>
+
+<script>
+let revChart;
+const isInt=v=>/^\d+$/.test(v);
+
+function calc(){
+  const a=aI.value,b=bI.value,m=mI.value,d=dI.value;
+}
+
+const aI=document.getElementById('a');
+const bI=document.getElementById('b');
+const mI=document.getElementById('m');
+const dI=document.getElementById('d');
+
+function calc(){
+  const a=aI.value,b=bI.value,m=mI.value,d=dI.value;
+  const err=document.getElementById('error'); err.textContent='';
+  if(!isInt(a)||!isInt(b)||!isInt(m)||!isInt(d)) return err.textContent='整数のみ';
+  const A=+a,B=+b,M=+m,D=+d;
+  if(D<1||D>16||B===0) return err.textContent='入力範囲エラー';
+
+  const clearsDay=(3600/B)*(M/60);
+  const perDay=Math.floor(clearsDay*A);
+  document.getElementById('perDay').textContent=perDay;
+  document.getElementById('perEvent').textContent=perDay*D;
+  document.getElementById('soulDay').textContent=Math.floor(clearsDay);
+  document.getElementById('soulEvent').textContent=Math.floor(clearsDay)*D;
+  document.getElementById('result').style.display='table';
+}
+
+function reverseCalc(){
+  const t=target.value,a=revA.value,b=revB.value;
+  const err=document.getElementById('revError'); err.textContent='';
+  if(!isInt(t)||!isInt(a)||!isInt(b)) return err.textContent='整数のみ';
+  const T=+t,A=+a,B=+b;
+  const table=document.getElementById('revTable');
+  table.style.display='table';
+  table.innerHTML='<tr><th>日数</th><th>1日の必要時間（分）</th></tr>';
+
+  const labels=[],data=[];
+  for(let d=1;d<=16;d++){
+    const plays=Math.ceil(T/A/d);
+    const min=Math.ceil((plays*B)/60);
+    table.innerHTML+=`<tr><td>${d}</td><td>${min}</td></tr>`;
+    labels.push(d+'日'); data.push(min);
+  }
+
+  if(revChart) revChart.destroy();
+  revChart=new Chart(document.getElementById('revChart'),{
+    type:'line',
+    data:{labels,datasets:[{label:'1日の必要時間(分)',data,borderWidth:2,tension:.3}]},
+    options:{plugins:{legend:{labels:{color:'#67e8f9'}}},scales:{x:{ticks:{color:'#c7d2fe'}},y:{ticks:{color:'#c7d2fe'}}}}
+  });
+}
+</script>
+</body>
+</html>
